@@ -1,0 +1,48 @@
+services:
+  kbdb:
+    image: killbill/mariadb:0.24
+    container_name: kb-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=killbill
+    networks:
+      - killbill-net
+
+  killbill:
+    image: killbill/killbill:0.24.16
+    container_name: killbill-engine
+    ports:
+      - "8085:8080"
+    environment:
+      - KILLBILL_DAO_URL=jdbc:mysql://kb-db:3306/killbill
+      - KILLBILL_DAO_USER=root
+      - KILLBILL_DAO_PASSWORD=killbill
+    depends_on:
+      - kbdb
+    networks:
+      - killbill-net
+
+  kaui:
+    image: killbill/kaui:4.0.4
+    container_name: killbill-ui
+    ports:
+      - "9095:8080"
+    environment:
+      - KAUI_KILLBILL_URL=http://killbill-engine:8080
+      - KAUI_KILLBILL_API_KEY=bob
+      - KAUI_KILLBILL_API_SECRET=lazar
+      # The UI's internal database config
+      - KAUI_CONFIG_DAO_URL=jdbc:mysql://kb-db:3306/kaui
+      - KAUI_CONFIG_DAO_USER=root
+      - KAUI_CONFIG_DAO_PASSWORD=killbill
+      # Modern versions sometimes prefer these:
+      - KAUI_DB_URL=jdbc:mysql://kb-db:3306/kaui
+      - KAUI_DB_USERNAME=root
+      - KAUI_DB_PASSWORD=killbill
+    depends_on:
+      - killbill
+    networks:
+      - killbill-net
+
+networks:
+  killbill-net:
+    driver: bridge
